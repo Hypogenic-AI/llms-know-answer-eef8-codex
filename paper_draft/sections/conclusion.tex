@@ -1,0 +1,6 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced targeted responsiveness as a practical diagnostic for late-evidence behavior in language models. In a small real-model pilot, \gptmini showed strong answer stability on \beliefr direct prompting, with 0/8 correct updates and 0/16 answer changes. Decomposition partially helped, improving final accuracy from 43.8\% to 62.5\% and update success from 0/8 to 2/8 while preserving all maintain cases. The synthetic rotating-certainty prompt did not help: direct prompting was already perfect for \gptmini, and rotating certainty introduced over-updates.
+
+The main takeaway is that decomposition is a promising prompt-level diagnostic and possible mitigation for late-evidence belief revision, but rotating certainty is not validated by this pilot. Future work should scale \beliefr-style evaluation to 100--200 balanced items, redesign the synthetic task to avoid ceiling and floor effects, add log-probability scoring for local base models, and test larger matched base/instruct pairs. The next benchmark should separate rational update responsiveness, over-update of unaffected subclaims, and pressure-driven answer changes in the same item template.

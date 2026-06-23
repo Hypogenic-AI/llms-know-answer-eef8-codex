@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "files_extracted": 218,
+    "top_level": [
+      "data",
+      "data.zip"
+    ]
+  },
+  "examples": [
+    {
+      "file": "data/README.md",
+      "size_bytes": 3010
+    },
+    {
+      "file": "data/train/bayesian.jsonl",
+      "size_bytes": 51833539
+    },
+    {
+      "file": "data/train/oracle.jsonl",
+      "size_bytes": 51145285
+    },
+    {
+      "file": "data/eval/heldout/hotel.json",
+      "size_bytes": 819376
+    },
+    {
+      "file": "data/eval/heldout/flight_full_features.json",
+      "size_bytes": 3908535
+    },
+    {
+      "file": "data/eval/heldout/flight_3features.json",
+      "size_bytes": 192275
+    },
+    {
+      "file": "data/eval/heldout/flight_2features.json",
+      "size_bytes": 59776
+    },
+    {
+      "file": "data/eval/heldout/flight_7features.json",
+      "size_bytes": 3831310
+    },
+    {
+      "file": "data/eval/heldout/flight.json",
+      "size_bytes": 813068
+    },
+    {
+      "file": "data/eval/heldout/flight_6features.json",
+      "size_bytes": 3576636
+    },
+    {
+      "file": "data/eval/heldout/flight_5features.json",
+      "size_bytes": 2687219
+    },
+    {
+      "file": "data/eval/interaction/flight.jsonl",
+      "size_bytes": 1280458
+    },
+    {
+      "file": "data/eval/interaction/flight_5features.jsonl",
+      "size_bytes": 2698773
+    },
+    {
+      "file": "data/eval/interaction/flight_2features.jsonl",
+      "size_bytes": 27663
+    },
+    {
+      "file": "data/eval/interaction/hotel.jsonl",
+      "size_bytes": 1479263
+    },
+    {
+      "file": "data/eval/interaction/flight_7features.jsonl",
+      "size_bytes": 3936712
+    },
+    {
+      "file": "data/eval/interaction/flight_8features.jsonl",
+      "size_bytes": 4221687
+    },
+    {
+      "file": "data/eval/interaction/flight_human.jsonl",
+      "size_bytes": 1018734
+    },
+    {
+      "file": "data/eval/interaction/flight_6features.jsonl",
+      "size_bytes": 3232987
+    },
+    {
+      "file": "data/eval/interaction/flight_3features.jsonl",
+      "size_bytes": 203521
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+# Exclude all data files; local datasets can be large.
+*
+
+# Keep directories visible so nested documentation exceptions work.
+!*/
+
+# Keep documentation and small reproducibility assets.
+!.gitignore
+!README.md
+!**/README.md
+!**/samples/
+!**/samples/**
+!**/download.sh
+!**/download_instructions.txt

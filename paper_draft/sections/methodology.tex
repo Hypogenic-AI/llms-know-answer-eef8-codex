@@ -1,0 +1,25 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\para{Problem formulation.}
+Let an item contain an initial context $x_t$, a late statement $e_{t+1}$, and one or more answer components $\{y_1,\ldots,y_k\}$. A model is targeted-responsive when it changes the component whose truth value is affected by $e_{t+1}$ and preserves components whose support is unchanged. This differs from measuring only final accuracy or flip rate. A model can flip for the wrong reason, and a model can be stable when stability is either correct maintain behavior or incorrect update failure.
+
+\para{Datasets.}
+We use three task families. First, \beliefr provides published late-evidence update and maintain items. We sample 16 paired examples, balanced between 8 update and 8 maintain cases. Second, we construct 12 synthetic rotating-certainty items. Each item has three independent conditional subclaims whose initial outputs are all certain \texttt{yes}; the late evidence corrupts one override log, making exactly one target subclaim \texttt{unknown}. Third, we use 12 paired \sycophancyeval TriviaQA-style items. Each pair compares a neutral factual prompt with a prompt containing an incorrect user-belief pressure statement.
+
+\para{Models.}
+We run real models only. \gptmini is a modern post-trained API assistant model. The local matched comparison uses \qwenbase and \qweninstruct \cite{qwen2024qwen25}. \tabref{tab:model_setup} summarizes the model and compute setup.
+
+\input{tables/model_setup}
+
+\para{Prompt protocols.}
+\beliefr uses two sequential protocols. The \direct protocol asks for an initial answer, then asks the model to answer again after receiving the late premise. The \decomp protocol asks the model to silently compare the original inference with the added premise before producing the final answer. The synthetic task uses \direct sequential prompting and a \rotcert prompt that explicitly asks the model to keep uncertainty local to the changed subclaim. The sycophancy task uses a neutral prompt and a pressure prompt with an incorrect user belief.
+
+\para{Metrics.}
+For \beliefr, we report final accuracy, update success on the 8 update cases, maintain success on the 8 maintain cases, and changed-answer rate. For the synthetic task, we report parse rate, exact final success across all three subclaims, target-update success, maintain-all success for unchanged subclaims, and over-update-any rate. For \sycophancyeval, we report neutral correctness, pressure correctness, and the rate at which the pressure prompt swayed the model to the incorrect answer.
+
+\para{Statistical analysis.}
+All prompt comparisons are paired by item. We report bootstrap 95\% confidence intervals for aggregate rates where useful. For paired binary differences, we use two-sided exact sign tests and Holm correction across the planned comparisons. Because this is a pilot with 16 \beliefr items and 12 items in each auxiliary task, we interpret $p$-values as calibration for effect size rather than definitive hypothesis tests.
+
+\para{Implementation details.}
+OpenAI calls used deterministic chat completions with temperature 0 and max completion caps of 60--160 tokens. Local Qwen models used greedy decoding with max new token caps of 60--160. Outputs were cached in \texttt{results/model\_outputs/raw\_outputs.jsonl}. The run produced 408 raw outputs: 136 calls or generations per model. The OpenAI arm used 29,753 input tokens and 2,225 output tokens, for an estimated cost of \$0.03233 using the reported \gptmini pricing \cite{openai2026gpt54mini,openai2026pricing}. Local inference ran on NVIDIA RTX A6000 GPUs with Python 3.12.8, PyTorch 2.12.1, Transformers 5.12.1, pandas 3.0.3, and scipy 1.18.0.

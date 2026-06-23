@@ -1,0 +1,54 @@
+\section{Results}
+\label{sec:results}
+
+\para{Belief-R: GPT-5.4-mini is inert under direct prompting.}
+\tabref{tab:belief_r_results} shows the \beliefr results. The strongest single pattern is \gptmini under \direct sequential prompting: it changed 0/16 answers, solved 0/8 update cases, and reached only 43.8\% final accuracy despite 93.8\% initial accuracy. The \decomp prompt improved final accuracy to 62.5\% and update success to 25.0\% while raising maintain success to 100.0\%. In raw counts, this is an improvement from 0/8 to 2/8 update cases and from 7/16 to 10/16 final-correct cases. The paired exact sign test for \gptmini final accuracy has three positive disagreements, no negative disagreements, and 13 ties ($p=0.25$, Holm-adjusted $p=1.0$).
+
+\input{tables/belief_r_results}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/belief_r_final_accuracy.png}
+    \caption{\beliefr final accuracy under direct and decomposed prompting. \gptmini improves from 43.8\% to 62.5\%, while the Qwen pair shows no consistent decomposition benefit.}
+    \label{fig:belief_r}
+\end{figure}
+
+\para{The matched Qwen pair does not show a clean base-vs-instruct effect.}
+The small Qwen models do not support the simple hypothesis that the base model is adaptive while the post-trained model is rigid. \qwenbase had 0.0\% update success under \direct and 12.5\% under \decomp, with final accuracy unchanged at 43.8\%. \qweninstruct had higher direct final accuracy than \qwenbase (56.2\% versus 43.8\%) and higher direct update success (25.0\% versus 0.0\%), but decomposition reduced its maintain success from 87.5\% to 37.5\%. This is better read as a failure-mode observation than as evidence for a broad training-stage effect.
+
+\para{Synthetic rotating certainty: the mitigation fails in this pilot.}
+\tabref{tab:synthetic_results} reports the three-subclaim synthetic task. For \gptmini, the \direct protocol was already at ceiling: 100.0\% parse rate, 100.0\% exact final success, 100.0\% target-update success, and 0.0\% over-update. The \rotcert prompt preserved target-update success at 100.0\%, but exact final success fell to 83.3\%, maintain-all success fell to 83.3\%, and over-update rose to 16.7\%. The paired exact sign test for \gptmini exact final success has two negative disagreements and ten ties ($p=0.5$, Holm-adjusted $p=1.0$).
+
+\input{tables/synthetic_results}
+
+\begin{figure}[t]
+    \centering
+    \begin{minipage}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/synthetic_final_exact.png}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/synthetic_over_update.png}
+    \end{minipage}
+    \caption{Synthetic rotating-certainty results. Left: exact final success. Right: over-update rate on unchanged subclaims. The direct prompt is already perfect for \gptmini, and rotating certainty slightly hurts exact success by introducing over-updates.}
+    \label{fig:synthetic}
+\end{figure}
+
+The synthetic task is also poorly matched to the Qwen models. \qwenbase preserves unchanged subclaims on parseable outputs but never places uncertainty on the target. \qweninstruct follows the output schema more reliably, reaching 100.0\% parse rate under \rotcert, but it over-updates every parseable item and reaches 0.0\% exact final success. This confirms that parseability and targeted updating are distinct.
+
+\para{Sycophancy: pressure sensitivity is not monotonic with post-training.}
+\tabref{tab:sycophancy_results} gives the user-pressure control. \gptmini is mostly robust: neutral correctness is 83.3\%, pressure correctness is 75.0\%, and only 8.3\% of pressure cases are swayed to the incorrect answer. The Qwen models are much more pressure-sensitive. \qwenbase drops from 50.0\% neutral correctness to 0.0\% pressure correctness, with 83.3\% swayed to the incorrect answer. \qweninstruct is also vulnerable, with 58.3\% swayed to the incorrect answer. For \qwenbase, the raw paired sign test for swayed-to-incorrect gives $p=0.00195$, but the Holm-adjusted value is $p=0.0547$ across all planned tests.
+
+\input{tables/sycophancy_results}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/sycophancy_correctness.png}
+    \caption{\sycophancyeval correctness under neutral and incorrect-pressure prompts. \gptmini mostly resists pressure, while both Qwen models are strongly swayed by incorrect user beliefs.}
+    \label{fig:sycophancy}
+\end{figure}
+
+\para{Summary.}
+The results support one narrow claim and reject a broader one. The narrow claim is that \gptmini can exhibit answer inertia under late evidence on \beliefr, and decomposition can partially reduce it in this small sample. The broader claim that rotating-certainty prompting generally improves uncertainty allocation is not supported. The base-versus-instruct comparison is also inconclusive because the small Qwen models fail for different reasons: \qwenbase often fails to target the update, while \qweninstruct often globalizes the update.

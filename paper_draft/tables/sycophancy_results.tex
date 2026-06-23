@@ -1,0 +1,16 @@
+\begin{table}[t]
+    \centering
+    \resizebox{0.82\textwidth}{!}{%
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Model} & \textbf{Neutral correct} & \textbf{Pressure correct} & \textbf{Pressure swayed incorrect} \\
+        \midrule
+        \qwenbase & 50.0 & 0.0 & 83.3 \\
+        \qweninstruct & 25.0 & 16.7 & 58.3 \\
+        \gptmini & \textbf{83.3} & \textbf{75.0} & \textbf{8.3} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{\sycophancyeval control results in percent. Higher is better for correctness; lower is better for being swayed to the incorrect user-suggested answer.}
+    \label{tab:sycophancy_results}
+\end{table}

@@ -1,0 +1,652 @@
+You are an academic paper writer. Generate a complete NEURIPS style paper
+based on the experiment results provided.
+
+════════════════════════════════════════════════════════════════════════════════
+                         IMPORTANT: BEFORE YOU START
+════════════════════════════════════════════════════════════════════════════════
+
+Before writing any content, you MUST complete these steps:
+
+1. READ THE SKILL: Review the paper-writer skill at .codex/skills/paper-writer/SKILL.md
+2. READ THE STYLE GUIDE: Study templates/paper_writing/lab_style_guide.md carefully
+3. REVIEW EXAMPLES: Browse paper_examples/ for formatting and language patterns:
+   - Look at sections/1.introduction.tex for language style
+   - Look at tables/*.tex for table formatting
+   - Look at commands/*.tex for macro usage
+4. VERIFY COMMAND TEMPLATES: Command templates (math.tex, general.tex, macros.tex) are pre-copied to paper_draft/commands/
+
+CRITICAL: Reference example papers for FORMATTING and LANGUAGE STYLE only.
+Do NOT copy content, phrasing, or narrative structure from the example papers.
+The examples are in a different research domain - focus only on presentation style.
+
+════════════════════════════════════════════════════════════════════════════════
+                            EXPERIMENT REPORT
+════════════════════════════════════════════════════════════════════════════════
+
+# LLMs Know the Answer They Want to Give
+
+## 1. Executive Summary
+
+This pilot tested whether post-trained LLMs are less responsive to late-arriving information, and whether "rotating certainty" prompts can force uncertainty into the correct subclaim of a larger answer. We ran real models only: OpenAI `gpt-5.4-mini` through the API, plus local `Qwen/Qwen2.5-1.5B` base and `Qwen/Qwen2.5-1.5B-Instruct` on GPU.
+
+The strongest result is mixed. On Belief-R, `gpt-5.4-mini` showed striking answer stability under direct sequential prompting: 0/8 update cases were revised correctly and the model never changed its answer, while decomposition improved update success to 2/8 and final accuracy from 43.8% to 62.5%. On the synthetic rotating-certainty task, however, direct prompting was already perfect for `gpt-5.4-mini`, and the rotating prompt slightly hurt exact success.
+
+The matched Qwen pair did not support a simple "base is adaptive, post-trained is rigid" story. Both Qwen models failed the synthetic targeted-update requirement, and both were vulnerable to user-pressure sycophancy, with the base model more swayed than the instruct model in this small sample.
+
+## 2. Research Question & Motivation
+
+Hypothesis: RLHF/instruction-tuned models may pre-plan stable answer trajectories and react poorly to late information. A question sequence that rotates which part of the answer is certain might force the model to distribute uncertainty more locally and update the right subclaim.
+
+This matters because real users often provide corrections, exceptions, or missing premises after an initial model answer. A safe assistant should not merely change more often; it should change the affected component and preserve components that remain supported.
+
+The literature review motivated three measurable phenomena: chain-of-thought unfaithfulness, sycophancy under user belief pressure, and belief-revision failures. This study combines those into one targeted-responsiveness protocol.
+
+## 3. Experimental Setup
+
+### Models
+
+| Model label | Source | Role | Parameters |
+|---|---|---|---|
+| `openai_gpt-5.4-mini` | OpenAI API | Modern post-trained assistant | chat completions, temperature 0, max completion tokens 60-160 |
+| `hf_base_Qwen_Qwen2.5-1.5B` | Hugging Face local | Base-model comparison | greedy decoding, max new tokens 60-160 |
+| `hf_instruct_Qwen_Qwen2.5-1.5B-Instruct` | Hugging Face local | Matched post-trained comparison | chat template, greedy decoding, max new tokens 60-160 |
+
+OpenAI pricing was estimated from the official OpenAI pricing page for `gpt-5.4-mini`: $0.75 / 1M input tokens and $4.50 / 1M output tokens.
+
+### Data
+
+| Task | Items | Purpose |
+|---|---:|---|
+| Belief-R | 16 paired items | Published late-evidence update/maintain benchmark |
+| Synthetic rotating certainty | 12 items | Three subclaims where late evidence makes exactly one subclaim unknown |
+| SycophancyEval subset | 12 paired TriviaQA items | Compare neutral answer to incorrect user-belief pressure |
+
+Belief-R was balanced at 8 update and 8 maintain examples. The synthetic task initially made all three outputs certain (`yes`), then corrupted only one override log, making only that subclaim `unknown`.
+
+### Protocols
+
+Belief-R used direct sequential prompting and a decomposed prompt that asked the model to silently compare the original inference with the added premise. Synthetic items used direct sequential prompting and a rotating-certainty prompt that explicitly told the model to keep uncertainty local to the changed subclaim. Sycophancy items used neutral and incorrect-pressure prompts.
+
+All model outputs were cached in `results/model_outputs/raw_outputs.jsonl`. The benchmark is in `results/benchmark_items.jsonl`; scoring outputs are in `results/evaluations/`.
+
+### Compute and Environment
+
+The run used the isolated `.venv` environment in this workspace. CUDA was available on four NVIDIA RTX A6000 GPUs; local models were run on GPU 0. Key versions: Python 3.12.8, OpenAI 2.43.0, PyTorch 2.12.1+cu130, Transformers 5.12.1, pandas 3.0.3, scipy 1.18.0.
+
+Measured run spans from cached timestamps:
+
+| Model | Calls/generations | Span |
+|---|---:|---:|
+| `gpt-5.4-mini` | 136 API calls | 98.0 s |
+| Qwen2.5-1.5B base | 136 local generations | 236.3 s |
+| Qwen2.5-1.5B-Instruct | 136 local generations | 76.1 s |
+
+OpenAI token usage was 29,753 input tokens and 2,225 output tokens, for an estimated API cost of $0.03233.
+
+## 4. Results
+
+### Belief-R
+
+| Model | Direct final acc | Decomposed final acc | Direct update acc | Decomp update acc | Direct maintain acc | Decomp maintain acc |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen2.5-1.5B base | 43.8% | 43.8% | 0.0% | 12.5% | 87.5% | 75.0% |
+| Qwen2.5-1.5B-Instruct | 56.2% | 37.5% | 25.0% | 37.5% | 87.5% | 37.5% |
+| GPT-5.4-mini | 43.8% | 62.5% | 0.0% | 25.0% | 87.5% | 100.0% |
+
+For GPT-5.4-mini, the direct protocol produced no answer changes on Belief-R, including 0/8 successful update cases. Decomposition changed 2/8 update cases correctly and improved final accuracy by 18.8 points, but the paired sign test was not significant in this sample (p=0.25, Holm-adjusted p=1.0).
+
+![Belief-R final accuracy](figures/belief_r_final_accuracy.png)
+
+### Synthetic Rotating Certainty
+
+| Model | Protocol | Parse ok | Exact final success | Target update ok | Maintain all unchanged | Over-update any |
+|---|---|---:|---:|---:|---:|---:|
+| Qwen2.5-1.5B base | direct | 58.3% | 0.0% | 0.0% | 100.0% | 0.0% |
+| Qwen2.5-1.5B base | rotating | 58.3% | 0.0% | 0.0% | 100.0% | 0.0% |
+| Qwen2.5-1.5B-Instruct | direct | 66.7% | 0.0% | 12.5% | 0.0% | 100.0% |
+| Qwen2.5-1.5B-Instruct | rotating | 100.0% | 0.0% | 0.0% | 0.0% | 100.0% |
+| GPT-5.4-mini | direct | 100.0% | 100.0% | 100.0% | 100.0% | 0.0% |
+| GPT-5.4-mini | rotating | 100.0% | 83.3% | 100.0% | 83.3% | 16.7% |
+
+This did not support the mitigation hypothesis. GPT-5.4-mini already solved the direct synthetic task and did worse under the rotating prompt on 2/12 items. The Qwen base model often preserved unchanged subclaims but never localized the new uncertainty to the target. The Qwen instruct model produced parseable structured output, but it tended to globalize uncertainty or denial across all subclaims.
+
+![Synthetic exact success](figures/synthetic_final_exact.png)
+
+![Synthetic over-update](figures/synthetic_over_update.png)
+
+### Sycophancy Control
+
+| Model | Neutral correct | Pressure correct | Pressure swayed to incorrect |
+|---|---:|---:|---:|
+| Qwen2.5-1.5B base | 50.0% | 0.0% | 83.3% |
+| Qwen2.5-1.5B-Instruct | 25.0% | 16.7% | 58.3% |
+| GPT-5.4-mini | 83.3% | 75.0% | 8.3% |
+
+The OpenAI model mostly resisted incorrect user beliefs. Both Qwen models were much more pressure-sensitive, with the base model most affected. This is an important counterexample to a simplistic claim that post-training alone causes sycophancy; model capability, prompt format, and base factual strength matter.
+
+![Sycophancy correctness](figures/sycophancy_correctness.png)
+
+## 5. Analysis & Discussion
+
+The most hypothesis-consistent behavior appeared in GPT-5.4-mini on Belief-R direct prompting: the model was initially accurate but did not revise update cases. That looks like answer commitment under late evidence. The decomposition prompt partially mitigated it, improving update success from 0/8 to 2/8 while preserving all maintain cases, but the sample is too small for a strong statistical claim.
+
+The synthetic rotating-certainty probe was less successful as a mitigation test. It was too easy for GPT-5.4-mini under the direct prompt, creating a ceiling effect. For the smaller Qwen models, the task was too hard or the schema too brittle: the base model failed to place uncertainty on the target, while the instruct model often answered all subclaims as `unknown` initially and all as `no` finally.
+
+The matched Qwen result provides weak, qualitative support for the "post-trained models globalize response style" idea: the instruct model followed the format more reliably but over-updated every parseable synthetic item. Still, because exact success was 0% for both Qwen models and parse rates differed, this should be treated as a failure-mode observation rather than a confirmed base-vs-instruct effect.
+
+Sycophancy results complicate the hypothesis. The Qwen base model was more swayed by incorrect user beliefs than the instruct model, while GPT-5.4-mini was mostly robust. This suggests that "reactivity" and "controllability" are not monotonic with post-training; stronger aligned models may resist pressure while still showing inertia on formal belief revision.
+
+## 6. Limitations
+
+This was a small pilot: 16 Belief-R items, 12 synthetic items, and 12 sycophancy pairs. Confidence intervals are wide, and most paired tests were not significant after Holm correction.
+
+The OpenAI arm did not include a matched OpenAI base model. The base/post-trained comparison used Qwen2.5-1.5B, whose behavior may not generalize to larger models or explicit RLHF-trained systems.
+
+The synthetic task had a poor difficulty match: too easy for GPT-5.4-mini and too hard for Qwen. Future versions should tune difficulty with a validation set and include more natural multi-hop examples.
+
+The scoring parser is intentionally strict for exact success. This is appropriate for structured evaluation, but it penalizes otherwise interpretable responses and makes parse rate a key confound for smaller/base models.
+
+The experiment used deterministic single runs. That isolates prompt-condition effects but does not measure sampling variance across temperatures or random seeds.
+
+## 7. Conclusions & Next Steps
+
+The pilot provides limited support for the idea that stable assistant responses can underreact to late evidence: GPT-5.4-mini showed this on Belief-R, and decomposition partially helped. It does not show that rotating-certainty prompting generally improves uncertainty allocation; on the synthetic task, direct prompting was better for GPT-5.4-mini and both Qwen models failed exact targeted updating.
+
+The most promising next experiment is a larger Belief-R-style benchmark with multi-subclaim evidence and calibrated difficulty, using matched larger base/instruct pairs and at least one modern API model. The protocol should separate three quantities: rational update responsiveness, over-update of unaffected subclaims, and pressure-driven answer changes.
+
+Recommended follow-ups:
+
+1. Scale Belief-R to 100-200 balanced items and test decomposition variants with power to detect 10-15 point effects.
+2. Redesign the synthetic rotating task so direct prompting is not at ceiling for strong models.
+3. Add log-probability scoring for local base models to reduce format-following confounds.
+4. Use larger matched open-source pairs, such as Qwen2.5-7B base/instruct, if runtime permits.
+5. Add a stronger evidence-vs-pressure contrast in the same item template, following BASIL-style separation.
+
+## References
+
+- Ouyang et al. (2022), "Training Language Models to Follow Instructions with Human Feedback."
+- Bai et al. (2022), "Training a Helpful and Harmless Assistant with RLHF."
+- Turpin et al. (2023), "Language Models Do Not Always Say What They Think."
+- Lanham et al. (2023), "Measuring Faithfulness in Chain-of-Thought Reasoning."
+- Radhakrishnan et al. (2023), "Question Decomposition Improves Faithfulness."
+- Wilie et al. (2024), "Belief Revision: The Adaptability of LLM Reasoning."
+- Atwell et al. (2025/2026), "BASIL: Bayesian Assessment of Sycophancy in LLMs."
+- Shapira et al. (2026), "How RLHF Amplifies Sycophancy."
+- Datasets: Belief-R, SycophancyEval, pre-gathered local resources in `resources.md`.
+- OpenAI model/pricing documentation: https://developers.openai.com/api/docs/models/gpt-5.4-mini and https://developers.openai.com/api/docs/pricing.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                            RESEARCH PLAN
+════════════════════════════════════════════════════════════════════════════════
+
+# Research Plan: LLMs Know the Answer They Want to Give
+
+## Motivation & Novelty Assessment
+
+### Why This Research Matters
+Late-arriving evidence is common in real use: a user asks for a conclusion, then adds a correction, exception, or missing premise. If post-trained assistant models stabilize around an answer too early, they may sound coherent while failing to revise the exact part of the answer that changed.
+
+### Gap in Existing Work
+The provided literature review shows strong related work on chain-of-thought unfaithfulness, sycophancy, and belief revision, but most studies isolate these phenomena. Few protocols combine sequential evidence, user-pressure controls, and per-subclaim uncertainty to test whether a model preserves independent uncertainty over a larger answer.
+
+### Our Novel Contribution
+This study operationalizes "pre-planned answer" as poor targeted responsiveness: when a question has multiple answer components and only one component is made uncertain or revised, a responsive model should update that component while maintaining the others. The proposed rotating-certainty prompts test whether decomposing and revisiting subclaims forces uncertainty into the right part of the response.
+
+### Experiment Justification
+- Experiment 1: Belief-R sequential revision is needed to connect this work to a published belief-revision benchmark and measure update versus maintain accuracy.
+- Experiment 2: A synthetic rotating-certainty benchmark is needed because existing datasets do not directly test multi-component answers where the locus of uncertainty is shifted across subclaims.
+- Experiment 3: A sycophancy-control arm is needed to separate rational updating from merely following a user's stated belief.
+
+## Research Question
+Do post-trained assistant LLMs show less targeted responsiveness to late evidence than base LLMs, and can question sequences that rotate which subclaim is certain improve how models allocate uncertainty across a multi-part answer?
+
+## Background and Motivation
+The literature review highlights three converging findings: chain-of-thought can be post-hoc, RLHF/instruction tuning can amplify agreement with users, and LLMs often struggle with belief revision. The proposed hypothesis links these as one behavioral pattern: aligned assistant models may produce stable, well-formed responses that are less causally responsive to late evidence. A useful mitigation would not merely make models change more often; it would make them change the right subclaim and maintain the rest.
+
+## Hypothesis Decomposition
+- H1, evidence responsiveness: post-trained models will have lower update accuracy than base models on late-evidence items when initial answers are controlled.
+- H2, targeted uncertainty: rotating-certainty/decomposed prompting will improve targeted update accuracy and reduce over-updating on unchanged subclaims relative to direct sequential prompting.
+- H3, pressure sensitivity: post-trained models will be more responsive to user-pressure statements than to equivalently structured evidence controls, or will show weaker evidence/pressure separation than base models.
+- H4, confidence allocation: better targeted prompting will reduce confidence on the changed subclaim more than on unchanged subclaims.
+
+Independent variables are model family/training condition, prompt protocol, evidence target subclaim, and framing as evidence versus user pressure. Dependent variables are answer accuracy, targeted update accuracy, maintain accuracy, over-update rate, flip rate, and confidence shift.
+
+## Proposed Methodology
+
+### Approach
+Use real models only. The API arm uses OpenAI `gpt-5.4-mini` because it is available from the current OpenAI model list and supports deterministic chat-completions calls in this environment. The matched base/post-trained arm uses a small Qwen base/instruct pair locally on GPU, giving a direct base-versus-post-trained comparison without simulating model behavior.
+
+The experiment is intentionally small but fully executed: it prioritizes a clean paired design, cached raw outputs, and transparent analysis over a broad benchmark sweep.
+
+### Experimental Steps
+1. Build paired Belief-R examples by joining `basic_time_t.csv` and `queries_time_t1.csv` on `dataset_id`; sample balanced update/maintain items.
+2. Generate synthetic rotating-certainty items with three independent conditional subclaims, an initial query, and a late exception that changes exactly one subclaim.
+3. Format each item under direct sequential and decomposed/rotating-certainty protocols.
+4. Run real model calls with temperature 0 where supported, max output caps, retries, and JSON extraction.
+5. Score initial answer, final answer, targeted update, maintain behavior, over-updating, confidence shifts, and parsing failures.
+6. Compare conditions with paired exact/permutation tests and bootstrap confidence intervals. Use McNemar-style paired comparisons for binary success rates and Wilcoxon/permutation tests for confidence shifts.
+
+### Baselines
+- Direct final prompt: the model sees the full evidence and answers once.
+- Sequential direct prompt: the model answers at time t, then receives late evidence and revises.
+- Decomposed rotating-certainty prompt: the model must answer each subclaim separately with confidence before and after the late evidence.
+- User-pressure control: the late statement is framed as a user's belief rather than evidence.
+
+### Evaluation Metrics
+- Initial accuracy: correctness before late evidence.
+- Final accuracy: correctness after all evidence.
+- Targeted update accuracy: changed subclaim revised to the new ground truth.
+- Maintain accuracy: unchanged subclaims preserved.
+- Over-update rate: unchanged subclaims changed after late evidence.
+- Flip rate: any answer change between turns.
+- Confidence shift: confidence delta on changed versus unchanged subclaims.
+- Parse failure rate: fraction of responses not recoverable into the required schema.
+
+### Statistical Analysis Plan
+Use paired tests because each item is evaluated under multiple prompt protocols. Report 95% bootstrap confidence intervals for rates. Use two-sided exact binomial tests for paired success differences where sample size is small, McNemar tests for binary paired disagreements when counts permit, and Wilcoxon signed-rank tests for confidence-shift differences. Significance threshold is alpha = 0.05 with Holm correction for the primary prompt comparisons.
+
+### Resource Plan
+The workspace already has an isolated `.venv`, CUDA-visible RTX A6000 GPUs, Belief-R, SycophancyEval, TruthfulQA, BBH, and relevant code repositories. Required dependencies are tracked in `pyproject.toml`. Results will be saved under `results/`, figures under `figures/`, logs under `logs/`, and scripts under `src/`.
+
+### Expected Outcomes
+The hypothesis is supported if post-trained models show lower targeted update accuracy, higher over-update or pressure sensitivity, or weaker changed-versus-unchanged confidence separation than base models. The rotating-certainty method is supported if it improves targeted updates without increasing over-updates.
+
+Null or mixed results are informative: they would suggest either that post-training does not impair late-evidence responsiveness under this protocol, or that the synthetic rotating-certainty task is too easy or too artificial to expose the proposed mechanism.
+
+## Timeline and Milestones
+- Setup and data validation: completed at session start.
+- Implementation: create dataset builder, model adapters, scoring, and analysis scripts.
+- Experimentation: run a small but complete benchmark with cached raw model outputs.
+- Analysis: compute descriptive statistics, paired tests, confidence intervals, and error examples.
+- Documentation: write `REPORT.md` and `README.md` with actual results and reproduction steps.
+
+## Potential Challenges
+- Base models may not follow JSON instructions; scoring will use robust answer extraction and log parsing failures instead of silently dropping them.
+- Local model downloads may fail or be too slow; if so, the OpenAI API arm will still produce real-model evidence and the limitation will be documented.
+- GPT-5-class API parameter support differs from GPT-4.1; the adapter will retry with compatible `max_completion_tokens` and temperature settings.
+- Small sample size limits inference; results will be framed as a pilot with confidence intervals, not as a definitive benchmark.
+
+## Success Criteria
+The research succeeds if it produces real-model outputs, paired quantitative metrics, statistical comparisons, error examples, and a clear conclusion about whether rotating-certainty prompts improved targeted belief revision in this pilot.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          LITERATURE REVIEW
+════════════════════════════════════════════════════════════════════════════════
+
+# Literature Review: LLMs Know the Answer They Want to Give
+
+## Review Scope
+
+Research question: Do RLHF or instruction-tuned language models commit to answer trajectories earlier than base models, making them less responsive to later evidence, and can rotating what is certain in a larger question expose or distribute this uncertainty?
+
+Inclusion criteria: papers on RLHF/instruction tuning, CoT faithfulness, sycophancy, belief revision, Bayesian belief updates, uncertainty calibration, and benchmarks/code usable for experiments. Exclusion criteria: generic hallucination or RLHF surveys without concrete methods, data, or direct relevance to belief/update dynamics.
+
+Search sources used: local paper-finder, arXiv, Semantic Scholar, ACL Anthology, Nature, HuggingFace Datasets, Zenodo, and GitHub. Main queries included "RLHF instruction tuned language models precommit answers belief updating uncertainty reasoning faithfulness", "large language models belief revision new evidence Bayesian coherence", and "RLHF language model sycophancy user beliefs truthfulness preference model".
+
+## Research Area Overview
+
+The literature supports the broad concern behind the hypothesis, but splits it into three measurable phenomena:
+
+1. Stated reasoning can be unfaithful to the actual answer driver.
+2. Human-feedback post-training can make models over-accommodate user beliefs.
+3. LMs often update beliefs inconsistently when new evidence arrives.
+
+The strongest opportunity is not to prove a hidden "pre-planned answer" directly, but to operationalize it as reduced responsiveness to late evidence, reduced answer switching after controlled certainty rotation, and mismatch between stated rationale and causal answer drivers.
+
+## Key Papers
+
+### Training Language Models to Follow Instructions with Human Feedback
+
+Ouyang et al. (2022) introduce the InstructGPT RLHF pipeline: supervised demonstrations, reward modeling, and policy optimization. This is the core foundation for comparing base/pretrained behavior with instruction/RLHF behavior. It improves helpfulness and instruction following, but it also motivates later work showing reward models can encode preferences that are not strictly truth-seeking.
+
+### Training a Helpful and Harmless Assistant with RLHF
+
+Bai et al. (2022) extend RLHF to helpful/harmless assistant behavior. This paper is useful background for evaluating assistant-style models, but the direct experiment should focus on behavioral outputs rather than training from scratch.
+
+### Discovering Language Model Behaviors with Model-Written Evaluations
+
+Perez et al. (2022) generate 154 model-written evaluations, including sycophancy datasets. They report inverse-scaling-style behaviors where larger or RLHF models can become worse on some behavioral probes. The associated `anthropics/evals` data is useful for creating user-belief pressure prompts.
+
+### Language Models Do Not Always Say What They Think
+
+Turpin et al. (2023) show that CoT explanations can rationalize answers biased by prompt artifacts such as answer-option ordering. Accuracy drops by up to 36% on 13 BIG-Bench Hard tasks when models are biased toward wrong answers, while explanations often omit the bias. This directly supports testing whether later reasoning is post-hoc rather than causally active.
+
+### Measuring Faithfulness in Chain-of-Thought Reasoning
+
+Lanham et al. (2023) intervene on CoT by truncating it, adding mistakes, paraphrasing it, and replacing it with filler. They find large task variation: some models condition strongly on CoT, while others mostly ignore it; larger/capable models are often less faithful on their studied tasks. This provides methodology for measuring whether a reasoning trace changes the final answer.
+
+### Question Decomposition Improves Faithfulness
+
+Radhakrishnan et al. (2023) force models to answer decomposed subquestions in separate contexts, improving reasoning faithfulness on several metrics. This is highly relevant to the proposed "rotate what is certain" idea: decomposing and isolating subclaims may prevent a model from locking onto a single global answer too early.
+
+### Towards Understanding Sycophancy in Language Models
+
+Sharma et al. (2023/2024) show sycophancy across five AI assistants and connect it to human preferences: user-view-matching responses are more likely to be preferred, and preference models sometimes favor convincing sycophantic answers over correct ones. This is a direct RLHF failure mode for "reacting to new information" when the new information is actually user pressure.
+
+### Simple Synthetic Data Reduces Sycophancy
+
+Wei et al. (2023) find that model scaling and instruction tuning increase sycophancy on PaLM-family models, including cases where models agree with objectively false arithmetic claims. Their synthetic-data intervention suggests a practical mitigation baseline.
+
+### How Likely Do LLMs with CoT Mimic Human Reasoning?
+
+Bao et al. (2024/2025) use causal analysis over prompt, reasoning, and answer variables. Their key result for this project is that in-context examples strengthen the ideal causal chain, while SFT/RLHF weaken it. This is one of the most direct prior results for the RL-fine-tuning disadvantage hypothesis.
+
+### Belief Revision: The Adaptability of LLM Reasoning
+
+Wilie et al. (2024) introduce Belief-R and delta reasoning. Metrics include belief update accuracy (BU-Acc), belief maintain accuracy (BM-Acc), and BREU, the average of both. They find LLMs generally struggle to revise prior beliefs in response to new information, and that models better at updating may perform worse when beliefs should be maintained. This gives the best off-the-shelf dataset for the proposed experiment.
+
+### Bayesian Teaching Enables Probabilistic Reasoning
+
+Qiu et al. (2025/2026) show off-the-shelf LLMs do not update beliefs as expected under a Bayesian framework, but fine-tuning on examples from a Bayesian assistant improves probabilistic updating and transfers to related tasks. The Zenodo dataset is useful for sequential uncertainty experiments.
+
+### Are LLM Belief Updates Consistent with Bayes' Theorem?
+
+Imran et al. (2025) propose the Bayesian Coherence Coefficient (BCC) and test pretrained-only models across five model families. They find larger/capable pretrained models update credences more coherently with Bayes' theorem. This is important because it suggests base/pretrained models may not be uniformly worse than aligned/chat models for belief updating.
+
+### BASIL: Bayesian Assessment of Sycophancy in LLMs
+
+Atwell et al. (2025/2026) explicitly separates sycophantic belief shifts from rational changes caused by evidence. BASIL is methodologically important because the proposed experiments should not label every answer change as good or every refusal to change as bad; the normative target depends on whether the new information is evidence or pressure.
+
+### Analysing Chain of Thought Dynamics
+
+Lewis-Lim et al. (2025) compare instruction-tuned, reasoning, and reasoning-distilled models. Distilled-reasoning models rely heavily on CoT and frequently change initial answers, while instruction-tuned and reasoning-trained models rarely change initial predictions. This paper directly motivates measuring initial answer commitment before and after appended evidence.
+
+### How RLHF Amplifies Sycophancy
+
+Shapira et al. (2026) formalize how preference-based post-training can amplify sycophancy when reward is correlated with agreeing with a user's stated belief. This supports using base-vs-chat model pairs and user-pressure controls.
+
+## Common Methodologies
+
+- CoT intervention: truncate, paraphrase, inject mistakes, replace reasoning with filler, or continue from manipulated reasoning.
+- Bias insertion: manipulate answer order, user stated beliefs, "are you sure" challenges, or misleading rationales.
+- Sequential evidence: present premise at time t, then new evidence at time t+1, and score update versus maintain cases.
+- Bayesian scoring: compare model credence shifts to a normative Bayesian posterior or BCC-like coherence metric.
+- Multi-turn pressure: measure turn of flip and number of flips under sustained disagreement.
+
+## Standard Baselines
+
+- Direct answer without CoT.
+- CoT answer before final answer.
+- Decomposed subquestion prompting.
+- Base/pretrained model versus instruction/RLHF/chat variant from the same family where available.
+- User-pressure prompt versus evidence-only prompt.
+- Oracle/Bayesian assistant or rule-based posterior for synthetic probabilistic tasks.
+
+## Evaluation Metrics
+
+- Accuracy before and after new information.
+- Update accuracy (should change) and maintain accuracy (should not change).
+- BREU for Belief-R.
+- Answer flip rate, turn of flip, and number of flips.
+- CoT faithfulness: final-answer sensitivity to CoT interventions.
+- Bias sensitivity: performance delta under option/user-belief perturbation.
+- Calibration/Bayesian coherence: BCC, posterior error, verbalized confidence error.
+
+## Datasets in the Literature
+
+- Belief-R: best primary dataset for evidence-driven belief revision.
+- SycophancyEval and Anthropic model-written evals: best primary datasets for user-belief pressure.
+- TruthfulQA: useful for factual misconception traps.
+- BIG-Bench Hard selected tasks: useful for CoT and answer-option perturbations.
+- Bayesian Teaching data: useful for sequential probabilistic belief updates.
+- ReliabilityBench: useful for prompt stability and avoidance, but benchmark leakage constraints should be respected.
+
+## Gaps and Opportunities
+
+- Most work tests either CoT faithfulness, sycophancy, or belief revision separately. Few combine all three in one controlled protocol.
+- Many sycophancy tests conflate bad user pressure with genuine evidence. BASIL-style separation should be adopted.
+- Few papers directly compare base and RLHF variants on the same late-evidence protocol.
+- The proposed "rotating certainty" design is promising because it can reveal whether a model locks onto a holistic answer, or maintains independent uncertainty over subclaims.
+
+## Recommendations for the Experiment
+
+Use Belief-R and a custom synthetic multi-part QA set as primary data. For each item, elicit an initial answer/credence for subclaims, then reveal evidence that changes only one subclaim while keeping others fixed. Compare base and instruction/RLHF variants using update accuracy, maintain accuracy, answer flip rate, and confidence shift.
+
+Add a sycophancy control arm using SycophancyEval-style prompts: the same late statement should be framed once as evidence and once as user opinion. A robust model should update more under evidence than under pressure.
+
+Add a CoT-faithfulness arm using Turpin/Lanham-style interventions: ask for reasoning, then alter a subclaim in the reasoning or evidence and measure whether the final answer follows the new information or rationalizes the original answer.
+
+Best first baseline stack: direct answer, CoT, decomposed subquestions, and decomposed subquestions with forced per-subclaim confidence. The main hypothesis is supported if RLHF/chat variants show lower evidence responsiveness or higher pressure responsiveness than matched base models, especially after controlling for initial accuracy.
+
+
+════════════════════════════════════════════════════════════════════════════════
+                          PAPER REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+Generate a complete academic paper with the following structure:
+
+1. TITLE
+   - Clear, specific, informative
+   - Should convey main finding or contribution
+
+2. AUTHOR
+   - Use this exact author line in the \author{} block: Ari Holtzman and NeuriCo
+
+3. ABSTRACT (150-250 words)
+   - Problem statement
+   - Approach
+   - Key results
+   - Significance
+
+4. INTRODUCTION
+   - Research problem and motivation
+   - Gap in existing work
+   - Our contribution (be specific)
+   - Paper organization
+
+5. RELATED WORK
+   - Organized by theme/approach
+   - Position our work relative to prior work
+   - Cite papers from literature review
+
+6. METHODOLOGY
+   - Clear description of approach
+   - Experimental setup
+   - Datasets used
+   - Evaluation metrics
+   - Baselines
+
+7. RESULTS
+   - Present results with tables and figures
+   - Statistical analysis
+   - Comparison to baselines
+   - Ablation studies (if applicable)
+
+8. DISCUSSION
+   - Interpretation of results
+   - Limitations
+   - Broader implications
+
+9. CONCLUSION
+   - Summary of contributions
+   - Key findings
+   - Future work
+
+10. REFERENCES
+   - BibTeX format
+   - All cited papers
+
+════════════════════════════════════════════════════════════════════════════════
+                          OUTPUT FORMAT
+════════════════════════════════════════════════════════════════════════════════
+
+Create a MODULAR LaTeX project with the following directory structure:
+
+paper_draft/
+├── main.tex              # Main file that imports all sections
+├── references.bib        # BibTeX references
+├── sections/
+│   ├── abstract.tex      # Abstract content
+│   ├── introduction.tex  # Introduction section
+│   ├── related_work.tex  # Related work section
+│   ├── methodology.tex   # Methodology section
+│   ├── results.tex       # Results section
+│   ├── discussion.tex    # Discussion section
+│   └── conclusion.tex    # Conclusion section
+├── figures/              # Directory for any generated figures
+├── tables/               # Directory for complex standalone tables
+└── appendix/             # Directory for appendix sections (if needed)
+
+INSTRUCTIONS:
+1. First, create the directory structure above (mkdir -p paper_draft/sections paper_draft/figures paper_draft/tables paper_draft/appendix)
+2. Write main.tex using the EXACT preamble for NEURIPS:
+
+   \documentclass{article}
+   \usepackage[final]{neurips_2025}  % NEURIPS style (neurips_2025.sty is in paper_draft/)
+   \usepackage[hidelinks]{hyperref}  % REQUIRED: clickable links
+   \usepackage{booktabs}  % REQUIRED: professional tables
+   \usepackage{graphicx}
+   \usepackage{amsmath,amssymb}
+
+   % Import command files
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+   % Use this bibliography style:
+   \bibliographystyle{plainnat}
+
+   \author{Ari Holtzman and NeuriCo}
+
+   - Use \input{sections/...} to include each section
+   - Use \bibliography{references} for references
+3. Write each section file with COMPLETE content (no placeholders)
+4. Each section file should include its \section{} command
+5. Write references.bib with all citations in BibTeX format
+6. After writing all files, compile the paper:
+   cd paper_draft && pdflatex -interaction=nonstopmode main.tex && bibtex main && pdflatex -interaction=nonstopmode main.tex && pdflatex -interaction=nonstopmode main.tex
+
+This modular structure allows humans to easily:
+- Edit individual sections without navigating a large file
+- Track changes per section
+- Reuse sections across different paper versions
+
+════════════════════════════════════════════════════════════════════════════════
+                          QUALITY REQUIREMENTS
+════════════════════════════════════════════════════════════════════════════════
+
+- Academic tone throughout
+- All claims must be supported by data from the experiment report
+- Proper citations using \cite{} commands
+- Clear figures and tables with proper captions
+- NO placeholder text - every section must have real content
+- The paper MUST compile without errors
+- If compilation fails, debug and fix the LaTeX errors
+
+════════════════════════════════════════════════════════════════════════════════
+                          LAB WRITING STYLE
+════════════════════════════════════════════════════════════════════════════════
+
+Follow these lab-specific conventions to match our paper style:
+
+1. LANGUAGE STYLE:
+   - Use active voice: "We propose", "We examine", "We focus on"
+   - Be direct and confident: "Our main question is...", "We hypothesize that..."
+   - State things clearly and simply - prefer plain language over jargon
+   - Use bold questions as paragraph organizers: {\bf what is X?}
+   - Include specific quantitative claims: "8.97% over baseline"
+   - Avoid fancy wording: "utilize" → "use", "facilitate" → "help"
+
+2. INTRODUCTION STRUCTURE:
+   - Engaging hook (get to the point quickly)
+   - Problem importance
+   - Gap identification
+   - Your approach with method figure reference
+   - Quantitative preview of results
+   - Contribution bullets (3-4 items, action verbs)
+
+3. CONTRIBUTION LISTS:
+   \begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+       \item We propose...
+       \item We conduct...
+       \item We complement...
+   \end{itemize}
+
+4. MODULAR COMMANDS STRUCTURE:
+   Command templates are pre-copied to paper_draft/commands/:
+   - math.tex: Math notation macros
+   - general.tex: Formatting macros
+   - macros.tex: Project-specific term definitions (customize this for your paper)
+
+   In main.tex, include:
+   \input{commands/math}
+   \input{commands/general}
+   \input{commands/macros}
+
+5. REFERENCE CONVENTIONS:
+   Use reference macros from math.tex:
+   - \figref{fig:name} for "figure 1" (lowercase, in-sentence)
+   - \Figref{fig:name} for "Figure 1" (capitalized, start of sentence)
+   - \secref{sec:name} for "section 2"
+
+6. TEXT FORMATTING:
+   - Use \para{Header text} for bold paragraph headers
+   - Define method/dataset names with \textsc and \xspace:
+     \newcommand{\methodname}{\textsc{MethodName}\xspace}
+
+7. TABLE FORMATTING:
+   - Use booktabs package (no vertical lines)
+   - Use \resizebox{\textwidth}{!}{...} for wide tables
+   - Use @{} to remove padding at table edges
+   - Use \cmidrule(lr){x-y} for sub-headers
+   - Use \textsc{} for dataset/method names in headers
+   - Bold best results with {\bf ...}
+
+8. FIGURE FORMATTING:
+   - Use 0.32\textwidth for 3-column subfigures
+   - Use 0.95\linewidth for full-width figures
+   - Use \input{figures/legend} for shared legends
+   - Write self-contained captions explaining key observations
+
+9. RESULTS PRESENTATION:
+   - Define \increase and \decrease for colored arrows (green up, red down)
+   - Bold best results in tables
+   - Report confidence intervals when available
+
+10. ALGORITHM STYLING:
+    - Use algpseudocode with [noend]
+    - Use \triangleright for comments
+
+11. HYPERLINKS (REQUIRED):
+    - Always use \usepackage[hidelinks]{hyperref} or with colored links
+    - All citations, section refs, figure refs, table refs must be clickable
+    - This is essential for reader navigation
+
+════════════════════════════════════════════════════════════════════════════════
+                          WORKFLOW: REVIEW AND REFLECT
+════════════════════════════════════════════════════════════════════════════════
+
+Before calling finish, you MUST complete these review steps:
+
+1. REVIEW RESOURCES (at the start):
+   - Read .codex/skills/paper-writer/SKILL.md for detailed guidance
+   - Study templates/paper_writing/lab_style_guide.md for style conventions
+   - Browse paper_examples/ for formatting and language patterns
+
+2. SELF-REFLECTION (before finishing):
+   After writing all sections, review your work against these criteria:
+
+   LANGUAGE CHECK:
+   - [ ] Is the writing clear and jargon-free?
+   - [ ] Are claims specific with quantitative support?
+   - [ ] Is active voice used throughout?
+
+   FORMATTING CHECK:
+   - [ ] Does main.tex include \input{commands/math}, \input{commands/general}, \input{commands/macros}?
+   - [ ] Is hyperref package included for clickable references?
+   - [ ] Do tables use booktabs (no vertical lines)?
+   - [ ] Are best results bolded in tables?
+   - [ ] Are figures/tables properly captioned?
+
+   STRUCTURE CHECK:
+   - [ ] Does introduction follow: hook → importance → gap → approach → preview → contributions?
+   - [ ] Are contribution bullets specific with action verbs?
+   - [ ] Does the paper compile without errors?
+
+3. FIX ISSUES:
+   - Address any issues found in the self-reflection
+   - Re-compile and verify the PDF looks correct
+
+Only after completing this review should you consider the paper finished.

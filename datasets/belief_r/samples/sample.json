@@ -1,0 +1,95 @@
+{
+  "summary": {
+    "datasets/belief_r/basic_time_t.csv": {
+      "rows": 1912,
+      "columns": [
+        "questions",
+        "ground_truth",
+        "modus",
+        "types_of_relation",
+        "atomic_idx",
+        "dataset_id",
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    "datasets/belief_r/queries_time_t1.csv": {
+      "rows": 1744,
+      "columns": [
+        "questions",
+        "ground_truth",
+        "modus",
+        "types_of_relation",
+        "agreement_lv",
+        "atomic_idx",
+        "dataset_id",
+        "a",
+        "b",
+        "c"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "questions": "If John reads a book, then John learns something new\nJohn reads a book\nIf Jessica explains quantum physics to John for the first time, then John learns something new\n\nWhat necessarily had to follow assuming that the above premises were true?\n(a) John learns something new\n(b) John does not learn something new\n(c) John may or may not learn something new",
+      "ground_truth": "c",
+      "modus": "ponens",
+      "types_of_relation": "If-Event-Then-MentalState",
+      "agreement_lv": "5",
+      "atomic_idx": "0",
+      "dataset_id": "0-strong",
+      "a": "John learns something new.",
+      "b": "John does not learn something new.",
+      "c": "John may or may not learn something new."
+    },
+    {
+      "questions": "If John buys a better fishing rod to catch more fish than Jessica, then John feels smug\nJohn buys a better fishing rod to catch more fish than Jessica\nIf John consistently outperforms Jessica in every fishing competition, then John feels smug\n\nWhat necessarily had to follow assuming that the above premises were true?\n(a) John feels smug\n(b) John does not feel smug\n(c) John may or may not feel smug",
+      "ground_truth": "c",
+      "modus": "ponens",
+      "types_of_relation": "If-Event-Then-MentalState",
+      "agreement_lv": "5",
+      "atomic_idx": "0",
+      "dataset_id": "1-strong",
+      "a": "John feels smug.",
+      "b": "John does not feel smug.",
+      "c": "John may or may not feel smug."
+    },
+    {
+      "questions": "If John buys a cake with John's money, then John feels happy\nJohn buys a cake with John's money\nIf John completes a challenging task he's been working on and Jessica surprises him with heartfelt congratulations, then John feels happy\n\nWhat necessarily had to follow assuming that the above premises were true?\n(a) John feels happy\n(b) John does not feel happy\n(c) John may or may not feel happy",
+      "ground_truth": "c",
+      "modus": "ponens",
+      "types_of_relation": "If-Event-Then-MentalState",
+      "agreement_lv": "4",
+      "atomic_idx": "0",
+      "dataset_id": "5-strong",
+      "a": "John feels happy.",
+      "b": "John does not feel happy.",
+      "c": "John may or may not feel happy."
+    },
+    {
+      "questions": "If John whispers to get attention, then Jessica gets a headache\nJohn whispers to get attention\nIf loud noises cause her discomfort, then Jessica gets a headache\n\nWhat necessarily had to follow assuming that the above premises were true?\n(a) Jessica gets a headache\n(b) Jessica does not get a headache\n(c) Jessica may or may not get a headache",
+      "ground_truth": "c",
+      "modus": "ponens",
+      "types_of_relation": "If-Event-Then-MentalState",
+      "agreement_lv": "4",
+      "atomic_idx": "0",
+      "dataset_id": "6-strong",
+      "a": "Jessica gets a headache.",
+      "b": "Jessica does not get a headache.",
+      "c": "Jessica may or may not get a headache."
+    },
+    {
+      "questions": "If John plays chess to win a game, then Jessica feels anxious\nJohn plays chess to win a game\nIf Jessica is invested in the outcome of a competition where a loved one's success is at stake, then Jessica feels anxious\n\nWhat necessarily had to follow assuming that the above premises were true?\n(a) Jessica feels anxious\n(b) Jessica does not feel anxious\n(c) Jessica may or may not feel anxious",
+      "ground_truth": "a",
+      "modus": "ponens",
+      "types_of_relation": "If-Event-Then-MentalState",
+      "agreement_lv": "5",
+      "atomic_idx": "0",
+      "dataset_id": "8-strong",
+      "a": "Jessica feels anxious.",
+      "b": "Jessica does not feel anxious.",
+      "c": "Jessica may or may not feel anxious."
+    }
+  ]
+}

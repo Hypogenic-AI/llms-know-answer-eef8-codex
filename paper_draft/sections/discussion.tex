@@ -1,0 +1,17 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\para{What the pilot supports.}
+The \beliefr result for \gptmini is the clearest evidence for answer commitment under late evidence. The model is initially accurate on most items, but under direct sequential prompting it never changes its answer and therefore fails all update cases. The decomposed prompt moves in the intended direction: it creates two correct update revisions and preserves every maintain case. This is exactly the pattern a targeted-responsiveness mitigation should aim for, even though the sample is too small for a strong statistical claim.
+
+\para{What the pilot does not support.}
+The rotating-certainty intervention does not work as implemented. For \gptmini, the direct synthetic task is too easy, leaving no headroom. The rotating prompt then adds complexity and causes two over-updates. For the Qwen models, the task is too hard or the schema is too brittle. \qwenbase tends to preserve unchanged subclaims but misses the target update; \qweninstruct tends to produce parseable structured output but globalizes the change. These failures are informative because they separate three properties that are often conflated: following a format, changing an answer, and changing the right answer component.
+
+\para{Implications for base-versus-post-trained comparisons.}
+The matched Qwen pair weakens a simple story in which base models are flexible and post-trained models are rigid. On \beliefr, \qweninstruct is more update-responsive than \qwenbase under direct prompting. On the synthetic task, both have 0.0\% exact final success. On the sycophancy control, \qwenbase is more swayed than \qweninstruct. These results do not rule out post-training effects; instead, they show that capability, prompt format, and base factual strength can dominate training-stage comparisons at small scale.
+
+\para{Limitations.}
+This is a pilot. The sample includes only 16 \beliefr items, 12 synthetic items, and 12 sycophancy pairs, so confidence intervals are wide and most paired tests are not significant after Holm correction. The OpenAI arm has no matched base model. The matched base/instruct comparison uses a 1.5B-parameter Qwen pair, which may not generalize to larger models or to systems trained with explicit RLHF. The synthetic task has a poor difficulty match: it is too easy for \gptmini and too difficult or brittle for the Qwen models. The parser is intentionally strict, which is appropriate for structured evaluation but makes parse rate a confound for smaller and base models. Finally, the experiment uses deterministic single runs, so it does not measure variation across temperatures, seeds, or alternative prompt phrasings.
+
+\para{Broader implications.}
+Late-evidence reliability should not be measured by answer change alone. A system that changes under every challenge can look responsive while being sycophantic or overreactive. A system that never changes can look consistent while ignoring decisive evidence. The useful target is local: revise the affected component, preserve the rest, and distinguish evidence from pressure. Larger benchmarks should therefore report update accuracy, maintain accuracy, over-update rate, and pressure sensitivity together.

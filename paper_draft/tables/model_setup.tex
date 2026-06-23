@@ -1,0 +1,16 @@
+\begin{table}[t]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llll@{}}
+        \toprule
+        \textbf{Model label} & \textbf{Source} & \textbf{Role} & \textbf{Decoding and run details} \\
+        \midrule
+        \gptmini & OpenAI API & Modern post-trained assistant & Temperature 0; 136 API calls; 98.0 s span \\
+        \qwenbase & Hugging Face local & Matched base comparison & Greedy decoding on GPU 0; 136 generations; 236.3 s span \\
+        \qweninstruct & Hugging Face local & Matched post-trained comparison & Chat template and greedy decoding on GPU 0; 136 generations; 76.1 s span \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Models used in the pilot. All outputs are real model outputs cached in the workspace. Local models ran on NVIDIA RTX A6000 GPUs.}
+    \label{tab:model_setup}
+\end{table}

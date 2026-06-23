@@ -1,0 +1,23 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Users rarely provide all relevant evidence at once. They ask for an answer, then add a missing premise, a correction, or an exception. A safe assistant should not merely be willing to change its mind. It should change the part of the answer that the new evidence touches and leave the rest alone.
+
+This distinction matters because two superficially similar behaviors have opposite meanings. If a model refuses to update after decisive evidence, it is inert. If it updates every subclaim after a small local change, it is overreactive. If it follows an incorrect user belief, it is sycophantic rather than responsive. Our main question is therefore simple: {\bf do post-trained assistant models preserve local uncertainty over multi-part answers, or do they commit too early to a stable answer trajectory?}
+
+Prior work gives reasons to ask this question, but it usually studies one piece at a time. Chain-of-thought work shows that stated reasoning can be unfaithful to the actual answer driver \cite{turpin2023language,lanham2023measuring}. Sycophancy work shows that human-feedback and instruction-following objectives can reward agreement with users \cite{perez2022discovering,sharma2023towards,shapira2026rlhf}. Belief-revision work shows that language models struggle to update conclusions after new evidence \cite{wilie2024belief}. What is missing is a compact protocol that measures whether a model changes the right component under late evidence while resisting unrelated user pressure.
+
+We examine this as \newterm{targeted responsiveness}. The target behavior is not high flip rate. For update items, the model should revise the changed answer or subclaim. For maintain items, it should keep the original answer. For multi-subclaim items, it should localize uncertainty to the subclaim whose evidence changed. We test this behavior with three small but fully executed experiments: a \beliefr late-evidence benchmark, a synthetic rotating-certainty benchmark with three independent subclaims, and a \sycophancyeval control in which the late statement is an incorrect user belief rather than evidence.
+
+\para{Preview of results.}
+The clearest hypothesis-consistent result appears for \gptmini on \beliefr. Under direct sequential prompting, the model changed 0/16 answers and solved 0/8 update cases. A decomposed prompt improved final accuracy from 43.8\% to 62.5\% and update success from 0/8 to 2/8, while maintain success rose from 87.5\% to 100.0\%. However, this pilot is small: the paired sign test for \gptmini final accuracy gives $p=0.25$ and Holm-adjusted $p=1.0$. The synthetic rotating-certainty result cuts against the mitigation hypothesis: \gptmini was perfect under direct prompting and dropped to 83.3\% exact final success under the rotating prompt. The matched Qwen pair further complicates a simple base-versus-instruct story because both models failed exact targeted updating and both were pressure-sensitive.
+
+Our contributions are:
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item We formulate targeted responsiveness as a local belief-revision criterion: update the affected subclaim and maintain unaffected subclaims.
+    \item We conduct a real-model pilot across \beliefr, synthetic multi-subclaim updates, and \sycophancyeval pressure controls.
+    \item We show that decomposition partially improves \gptmini on \beliefr, but rotating-certainty prompting does not improve the synthetic task.
+    \item We report a counterexample to the simple ``base adaptive, instruct rigid'' hypothesis: the small matched Qwen pair is dominated by capability, formatting, and pressure-sensitivity confounds.
+\end{itemize}
+
+The rest of the paper reviews related work in \secref{sec:related}, describes the protocol in \secref{sec:methodology}, reports results in \secref{sec:results}, and discusses limitations and next steps in \secref{sec:discussion}.

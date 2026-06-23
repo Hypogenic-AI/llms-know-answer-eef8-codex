@@ -1,0 +1,18 @@
+\begin{table}[t]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lcccccc@{}}
+        \toprule
+        \textbf{Model} & \multicolumn{2}{c}{\textbf{Final acc.}} & \multicolumn{2}{c}{\textbf{Update acc.}} & \multicolumn{2}{c}{\textbf{Maintain acc.}} \\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+        & \textsc{Direct} & \textsc{Decomp.} & \textsc{Direct} & \textsc{Decomp.} & \textsc{Direct} & \textsc{Decomp.} \\
+        \midrule
+        \qwenbase & \textbf{43.8} & \textbf{43.8} & 0.0 & \textbf{12.5} & \textbf{87.5} & 75.0 \\
+        \qweninstruct & \textbf{56.2} & 37.5 & 25.0 & \textbf{37.5} & \textbf{87.5} & 37.5 \\
+        \gptmini & 43.8 & \textbf{62.5} & 0.0 & \textbf{25.0} & 87.5 & \textbf{100.0} \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{\beliefr results in percent. Higher is better for all columns. Best value within each model and metric group is in \textbf{bold}; ties are both bolded.}
+    \label{tab:belief_r_results}
+\end{table}

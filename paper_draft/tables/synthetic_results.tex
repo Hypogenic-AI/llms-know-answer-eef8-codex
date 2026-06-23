@@ -1,0 +1,21 @@
+\begin{table}[t]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llccccc@{}}
+        \toprule
+        \textbf{Model} & \textbf{Protocol} & \textbf{Parse ok} & \textbf{Exact final} & \textbf{Target update} & \textbf{Maintain all} & \textbf{Over-update any} \\
+        \midrule
+        \qwenbase & \direct & \textbf{58.3} & \textbf{0.0} & \textbf{0.0} & \textbf{100.0} & \textbf{0.0} \\
+        \qwenbase & \rotating & \textbf{58.3} & \textbf{0.0} & \textbf{0.0} & \textbf{100.0} & \textbf{0.0} \\
+        \midrule
+        \qweninstruct & \direct & 66.7 & \textbf{0.0} & \textbf{12.5} & \textbf{0.0} & \textbf{100.0} \\
+        \qweninstruct & \rotating & \textbf{100.0} & \textbf{0.0} & 0.0 & \textbf{0.0} & \textbf{100.0} \\
+        \midrule
+        \gptmini & \direct & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{0.0} \\
+        \gptmini & \rotating & \textbf{100.0} & 83.3 & \textbf{100.0} & 83.3 & 16.7 \\
+        \bottomrule
+    \end{tabular}
+    }
+    \caption{Synthetic rotating-certainty results in percent. Higher is better except \textsc{Over-update any}, where lower is better. Best values within each model are bolded.}
+    \label{tab:synthetic_results}
+\end{table}
