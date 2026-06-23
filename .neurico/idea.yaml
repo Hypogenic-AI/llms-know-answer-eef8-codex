@@ -1,0 +1,28 @@
+idea:
+  title: LLMs Know the Answer They Want to Give
+  domain: artificial_intelligence
+  hypothesis: 'RL-fine-tuned LLMs exhibit a disadvantage in that they tend to pre-plan
+    their responses and are less able to react to new information, unlike base LLMs.
+    By asking a series of questions that rotates what is certain about the answer,
+    it may be possible to force the model to distribute its uncertainty across different
+    parts of a larger question.
+
+    '
+  background:
+    description: 'The remarkable stability and pre-planned nature of text from RL''d
+      models means that they tend not to be able to react to new information. This
+      is not true of base LLMs, but they are uncontrollable. The idea is to explore
+      whether this property can be leveraged by designing question sequences that
+      shift the locus of certainty, potentially forcing the model to focus its uncertainty
+      allowance more effectively.
+
+      '
+  metadata:
+    author: Ari Holtzman
+    source: IdeaHub
+    source_url: https://hypogenic.ai/ideahub/idea/SMLB9aNB7XQOaTDEfl29
+    idea_id: llms_know_the_answer_they_want_20260623_053210_f5228988
+    created_at: '2026-06-23T05:32:10.005269'
+    status: submitted
+    github_repo_name: llms-know-answer-eef8-codex
+    github_repo_url: https://github.com/Hypogenic-AI/llms-know-answer-eef8-codex
